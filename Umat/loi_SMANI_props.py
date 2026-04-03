@@ -14,7 +14,7 @@ basedir = str(Path(__file__).parent)
 def umat_smani(props, typesim):
     dir = os.path.dirname(os.path.realpath("__file__"))
     umat_name = (
-        "SMANI"  # This is the 5 character code for the elastic-plastic subroutine
+        "SMAAI"  # This is the 5 character code for the elastic-plastic subroutine
     )
     nstatev = 50  # The number of scalar variables required, only the initial temperature is stored here
 
