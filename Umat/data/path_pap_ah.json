@@ -1,0 +1,137 @@
+{
+  "initial_temperature": 300.0,
+  "corate": "logarithmic_R",
+  "blocks": [
+    {
+      "control_type": "small_strain",
+      "ncycle": 1,
+      "steps": [
+        {
+          "thermomechanical": false,
+          "mode": "linear",
+          "time": 30.0,
+          "ninc": 1000,
+          "Dn_init": 1.0,
+          "Dn_mini": 1.0,
+          "control": [
+            "strain",
+            "stress",
+            "stress",
+            "strain",
+            "stress",
+            "stress"
+          ],
+          "value": [
+            0.015,
+            0.0,
+            0.0,
+            0.0259,
+            0.0,
+            0.0
+          ],
+          "T_final": 300.0
+        },
+        {
+          "thermomechanical": false,
+          "mode": "linear",
+          "time": 30.0,
+          "ninc": 1000,
+          "Dn_init": 1.0,
+          "Dn_mini": 1.0,
+          "control": [
+            "strain",
+            "stress",
+            "stress",
+            "strain",
+            "stress",
+            "stress"
+          ],
+          "value": [
+            -0.015,
+            0.0,
+            0.0,
+            0.0259,
+            0.0,
+            0.0
+          ],
+          "T_final": 300.0
+        },
+        {
+          "thermomechanical": false,
+          "mode": "linear",
+          "time": 30.0,
+          "ninc": 1000,
+          "Dn_init": 1.0,
+          "Dn_mini": 1.0,
+          "control": [
+            "strain",
+            "stress",
+            "stress",
+            "strain",
+            "stress",
+            "stress"
+          ],
+          "value": [
+            0.015,
+            0.0,
+            0.0,
+            -0.0259,
+            0.0,
+            0.0
+          ],
+          "T_final": 300.0
+        },
+        {
+          "thermomechanical": false,
+          "mode": "linear",
+          "time": 30.0,
+          "ninc": 1000,
+          "Dn_init": 1.0,
+          "Dn_mini": 1.0,
+          "control": [
+            "strain",
+            "stress",
+            "stress",
+            "strain",
+            "stress",
+            "stress"
+          ],
+          "value": [
+            -0.015,
+            0.0,
+            0.0,
+            -0.0259,
+            0.0,
+            0.0
+          ],
+          "T_final": 300.0
+        },
+        {
+          "thermomechanical": false,
+          "mode": "linear",
+          "time": 30.0,
+          "ninc": 1000,
+          "Dn_init": 1.0,
+          "Dn_mini": 1.0,
+          "control": [
+            "strain",
+            "stress",
+            "stress",
+            "strain",
+            "stress",
+            "stress"
+          ],
+          "value": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "T_final": 300.0
+        }
+      ]
+    }
+  ]
+}

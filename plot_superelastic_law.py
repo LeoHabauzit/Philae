@@ -1,16 +1,3 @@
-import os
-
-os.environ["OMP_NUM_THREADS"] = "1"  # avant tout import de simcoon/fedoo
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-os.environ["MKL_NUM_THREADS"] = "1"
-
-try:
-    from scipy.sparse.linalg._dsolve.linsolve import useUmfpack as _scipy_uu
-
-    if not hasattr(_scipy_uu, "u"):
-        _scipy_uu.u = True  # active umfpack, évite le crash dans base.py
-except Exception:
-    pass
 from plot_criteria import *
 from tools_homogeneisation import *
 
@@ -58,47 +45,47 @@ plot_stress_strain_loads(
 )
 # fig, axes_strain = plt.subplots(2, 3, figsize=(10, 8))
 
-print(
-    "erreur_finale=",
-    calc_cost_smadi(props_var_smadi, list_typesim=typesim_to_loads, cell=cell),
-)
-fig, axes_iso = plt.subplots(1, 1, figsize=(10, 10))
-# plot_drucker_contour(
-#     axes_iso,
-#     props=finalprops_smadi,
-#     xi=0.1,
-#     T=300,
-#     plane="s11-s22",
-#     npts=400,
+# print(
+#     "erreur_finale=",
+#     calc_cost_smadi(props_var_smadi, list_typesim=typesim_to_loads, cell=cell),
 # )
+# fig, axes_iso = plt.subplots(1, 1, figsize=(10, 10))
+# # plot_drucker_contour(
+# #     axes_iso,
+# #     props=finalprops_smadi,
+# #     xi=0.1,
+# #     T=300,
+# #     plane="s11-s22",
+# #     npts=400,
+# # )
 
 
-axes_iso.grid(True)
-axes_iso.spines["left"].set_position("zero")
-axes_iso.spines["right"].set_color("none")
-axes_iso.spines["bottom"].set_position("zero")
-axes_iso.spines["top"].set_color("none")
-axes_iso.set_aspect("equal", adjustable="box")
-axes_iso.set_xlabel("S11 [MPa]", loc="right")
-axes_iso.set_ylabel("S22 [MPa]", loc="top")
+# axes_iso.grid(True)
+# axes_iso.spines["left"].set_position("zero")
+# axes_iso.spines["right"].set_color("none")
+# axes_iso.spines["bottom"].set_position("zero")
+# axes_iso.spines["top"].set_color("none")
+# axes_iso.set_aspect("equal", adjustable="box")
+# axes_iso.set_xlabel("S11 [MPa]", loc="right")
+# axes_iso.set_ylabel("S22 [MPa]", loc="top")
 
-fig, axes_iso = plt.subplots(1, 1, figsize=(10, 10))
-# plot_drucker_contour(
-#     axes_iso,
-#     props=finalprops_smadi,
-#     xi=0.1,
-#     T=300,
-#     plane="s11-s12",
-#     npts=400,
-# )
+# fig, axes_iso = plt.subplots(1, 1, figsize=(10, 10))
+# # plot_drucker_contour(
+# #     axes_iso,
+# #     props=finalprops_smadi,
+# #     xi=0.1,
+# #     T=300,
+# #     plane="s11-s12",
+# #     npts=400,
+# # )
 
 
-axes_iso.grid(True)
-axes_iso.spines["left"].set_position("zero")
-axes_iso.spines["right"].set_color("none")
-axes_iso.spines["bottom"].set_position("zero")
-axes_iso.spines["top"].set_color("none")
-axes_iso.set_aspect("equal", adjustable="box")
-axes_iso.set_xlabel("S11 [MPa]", loc="right")
-axes_iso.set_ylabel("S12 [MPa]", loc="top")
+# axes_iso.grid(True)
+# axes_iso.spines["left"].set_position("zero")
+# axes_iso.spines["right"].set_color("none")
+# axes_iso.spines["bottom"].set_position("zero")
+# axes_iso.spines["top"].set_color("none")
+# axes_iso.set_aspect("equal", adjustable="box")
+# axes_iso.set_xlabel("S11 [MPa]", loc="right")
+# axes_iso.set_ylabel("S12 [MPa]", loc="top")
 plt.show()

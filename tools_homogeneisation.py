@@ -334,108 +334,6 @@ def vect_props_smadi(props_var):
     return full_props
 
 
-def find_first_stress_at_xi_limit(typesim, xi_lim, cell):
-    data_simu_dir = f"simuEF/datas_simu/{cell}"
-    results_dir = typesim
-    # xi_init = get_xi_init_sma(props, typesim)
-    xi_init = 0
-    if typesim == "shear":
-        xi = np.loadtxt(f"{data_simu_dir}/SXY/data_{results_dir}/Xi_{results_dir}.txt")
-    else:
-        xi = np.loadtxt(f"{data_simu_dir}/SXX/data_{results_dir}/Xi_{results_dir}.txt")
-    xi = xi + xi_init
-    xi_lim = xi_lim + xi_init
-    # print(xi_lim)
-
-    idx = np.argmax(xi > xi_lim)  # premier True
-
-    if xi[idx] <= xi_lim:
-        raise ValueError(f"{typesim} xi ne dépasse jamais la limite")
-
-    if typesim == "shear":
-        s12 = np.loadtxt(
-            f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-        )
-        s11 = np.zeros(np.shape(s12))
-        s22 = np.zeros(np.shape(s12))
-    elif typesim == "tension" or typesim == "compression":
-        s11 = np.loadtxt(
-            f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
-        )
-        s22 = np.zeros(np.shape(s11))
-        s12 = np.zeros(np.shape(s11))
-    else:
-        s11 = np.loadtxt(
-            f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
-        )
-        s22 = np.loadtxt(
-            f"{data_simu_dir}/SYY/data_{results_dir}/Stress_{results_dir}.txt"
-        )
-        s12 = np.zeros(np.shape(s11))
-
-    return s11[idx], s22[idx], s12[idx]
-
-
-def right_artificial_xi(props, cell):
-    s11_exp, s22_exp, s12_exp = find_first_stress_at_xi_limit(
-        "compression", xi_lim=0.01, cell=cell
-    )
-    r_exp = np.sqrt(s11_exp**2 + s22_exp**2)
-
-    def f(xi_test):
-        r_umat = radius_to_find_xi_lim(
-            props=props,
-            xi=xi_test,
-            T=300.0,
-            theta=0.0,
-            plane="s11-s22",
-        )
-
-        return r_umat - r_exp
-
-    a = 0.01
-    b = 1
-    # print(f(a), f(b))
-    sol = root_scalar(f, bracket=[a, b], method="brentq")
-    return sol.root
-
-
-def plot_xi_gradient(props, fig, axes, T=300.0, nx=100, ny=100):
-    x = np.linspace(-150, 150, nx)
-    y = np.linspace(-150, 150, ny)
-    X, Y = np.meshgrid(x, y)
-    Xi_crit_11 = np.zeros_like(X)
-    Xi_crit_12 = np.zeros_like(X)
-    for i in range(nx):
-        for j in range(ny):
-            print(i, j)
-            r, theta = get_polar_coords(X[j, i], Y[j, i])
-
-            Xi_crit_11[j, i] = xi_for_drucker_ani(props, r, T, theta, plane="s11-s22")
-            Xi_crit_12[j, i] = xi_for_drucker_ani(props, r, T, theta, plane="s11-s12")
-
-    cmap = LinearSegmentedColormap.from_list("green_red", ["green", "red"])
-    im0 = axes[0].imshow(
-        Xi_crit_11,
-        extent=[-150, 150, -150, 150],
-        origin="lower",
-        cmap=cmap,
-        vmin=0,
-        vmax=1,
-    )
-
-    im1 = axes[1].imshow(
-        Xi_crit_12,
-        extent=[-150, 150, -100, 100],
-        origin="lower",
-        cmap=cmap,
-        vmin=0,
-        vmax=1,
-    )
-
-    fig.colorbar(im1, ax=axes, label="xi_crit")
-
-
 def plot_isosurface_strut_material(full_props, xi_values, cell, axes, i=0):
     ax = axes[0]
     # -------------------------------------------Partie dans le plan (S11,S22)--------------------------------------
@@ -543,15 +441,9 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
 
         ax = axs[row, col]
         results_dir = typesim
-        umat_sma(full_props, typesim, UMAT)
-
-        outputfile_global = f"Umat/results_{UMAT}/results_{typesim}_global-0.txt"
-
-        e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23, xi = np.loadtxt(
-            outputfile_global,
-            usecols=(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 25),
-            unpack=True,
-        )
+        res = umat_sma(full_props, typesim, UMAT)
+        e11, e22, e33, e12, e13, e23 = res["Strain"]
+        s11, s22, s33, s12, s13, s23 = res["Stress"]
 
         if typesim == "shear":
             strain_num = e12
@@ -562,8 +454,8 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
             strain_exp = np.loadtxt(
                 f"{data_simu_dir}/SXY/data_{results_dir}/MeanStrain_{results_dir}.txt"
             )
-            ax.set_xlabel("E12 [-]")
-            ax.set_ylabel("S12 [MPa]")
+            ax.set_xlabel(r"$\varepsilon_{12} [-]$")
+            ax.set_ylabel(r"$\sigma_{12} [MPa]$")
         else:
             strain_num = e11
             stress_num = s11
@@ -573,8 +465,8 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
             strain_exp = np.loadtxt(
                 f"{data_simu_dir}/SXX/data_{results_dir}/MeanStrain_{results_dir}.txt"
             )
-            ax.set_xlabel("E11 [-]")
-            ax.set_ylabel("S11 [MPa]")
+            ax.set_xlabel(r"$\varepsilon_{11} [-]$")
+            ax.set_ylabel(r"$\sigma_{11} [MPa]$")
 
         # ax.plot(
         #     strain_exp,
@@ -586,7 +478,7 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
 
         ax.grid()
         ax.legend()
-    plt.suptitle(f"{cell}")
+    # plt.suptitle(f"{cell}")
 
     plt.tight_layout()
 
@@ -694,7 +586,7 @@ def plot_xi_stress(full_props, cell, axs):
     plt.grid(True)
 
 
-def plot_stress_mises_strain_loads(full_props, cell, axs):
+def plot_stress_strain_transfo_loads(full_props, cell, axs):
     data_simu_dir = f"datas_simu/{cell}"
     typesim_to_loads = {
         "tension",
