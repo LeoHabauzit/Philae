@@ -8,7 +8,7 @@ import pandas as pd
 from scipy.interpolate import PchipInterpolator, interp1d
 from scipy.optimize import Bounds, differential_evolution, root_scalar
 
-from plot_criteria import *
+from critere_contour.plot_criteria import *
 from simuEF.tools_fea import run_linear_homogenization
 
 # parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -53,88 +53,40 @@ def load_variable_props(filepath):
     return np.array(values)
 
 
-def get_martensite_temp(Mf, Dsf, T0):
+def get_martensite_temp(Dsf, T0):
+    """@brief Calcule les températures de transformation martensitique à partir de Mf, Dsf et T0.
     # T0=Af+Ms / 2
     # Dtsf=Ms-Mf=Af-As
 
-    # Ms = Dsf + Mf
-    # Af = 2 * T0 - Ms
-    # As = Af - Dsf
-
+    Ms = Dsf + Mf
+    Af = 2 * T0 - Ms
+    As = Af - Dsf
+    """
     # T0=As+Ms / 2
+    # Ms = Dsf + Mf
+    # As = 2 * T0 - Ms
+    # Af = As + Dsf
+    Mf0 = T0 - Dsf - 5
+
+    Mf = Mf0
     Ms = Dsf + Mf
     As = 2 * T0 - Ms
     Af = As + Dsf
-    return Ms, As, Af
+    return Ms, Mf, As, Af
 
 
-def calc_cost_smaac(props_var, list_typesim, cell, props_cubic):
-    """Calcule la fonction de coût pour un jeu de paramètres donné et un type de simulation,
-    en comparant les résultats numériques et expérimentaux (erreur quadratique moyenne)
-
-    Args:
-        props_var (np.array): vecteur complet des propriétés matériaux
-        typesim (_type_): _description_
-
-    Returns:
-        float : erreur liée a la simulation calculée avec la méthode des moindrs carrées
-    """
+def calc_cost(props_var, list_typesim, umat, cell):
     losses = []
     data_simu_dir = f"simuEF/datas_simu/{cell}"
+    vect_props = globals()[f"vect_props_{umat}"]
+
     for typesim in list_typesim:
         results_dir = typesim
-        props = vect_props_smaac(props_var, props_cubic)
-        umat_sma(props, typesim, "SMAAC")
-        outputfile_global = f"Umat/results_SMAAC/results_{typesim}_global-0.txt"
+        props = vect_props(props_var)
+        res = umat_sma(props, typesim, umat)
+        e11, e22, e33, e12, e13, e23 = res["Strain"]
+        s11, s22, s33, s12, s13, s23 = res["Stress"]
 
-        e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23 = np.loadtxt(
-            outputfile_global,
-            usecols=(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19),
-            unpack=True,
-        )
-        if typesim == "shear":
-            strain_num = e12
-            stress_num = s12
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/MeanStrain_{results_dir}.txt"
-            )
-        else:
-            strain_num = e11
-            stress_num = s11
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/MeanStrain_{results_dir}.txt"
-            )
-
-        interp = interp1d(
-            strain_exp, stress_exp, kind="linear", fill_value="extrapolate"
-        )
-        stress_exp_interp = interp(strain_num)
-
-        losses.append(np.mean((stress_exp_interp - stress_num) ** 2))
-    loss = np.mean(losses)
-    return loss
-
-
-def calc_cost_smadi(props_var, list_typesim, cell):
-    losses = []
-    data_simu_dir = f"simuEF/datas_simu/{cell}"
-    for typesim in list_typesim:
-        results_dir = typesim
-        props = vect_props_smadi(props_var)
-        umat_sma(props, typesim, "SMADI")
-        outputfile_global = f"Umat/results_SMADI/results_{typesim}_global-0.txt"
-
-        e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23 = np.loadtxt(
-            outputfile_global,
-            usecols=(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19),
-            unpack=True,
-        )
         if typesim == "shear":
             strain_num = e12
             stress_num = s12
@@ -260,44 +212,169 @@ def vect_props_smaac(props_var, props_cubic):
     return full_props
 
 
+def vect_props_smrdi(props_var):
+    Hmax = props_var[0]
+    # sigmacrit = props_var[1]
+    # Dsf = props_var[2]
+    # T0 = props_var[3]
+    YReo = props_var[1]
+    HReo = props_var[2]
+    # ETRmax = 3.52148833e-02
+    b_prager = props_var[3]  # Prager parameter
+    n_prager = props_var[4]
+    lambda_Etr = props_var[5]  # Prager exponent
+
+    if lambda_Etr >= Hmax:
+        ETRmax = Hmax
+    else:
+        ETRmax = Hmax - lambda_Etr
+    E = 4.14450723e04
+
+    nu = 3.41537118e-01
+
+    # h_max = 0.0418
+    # sigma_crit = 0
+    # Dsf = 12
+    # T0 = 260
+
+    sigmacrit = 6.30917661e-02
+    Dsf = 4.70589705e00
+    T0 = 2.60074757e02
+    #####Calcul des températures martensitiques
+    Mf0 = T0 - Dsf - 5
+    Mf = Mf0
+    Ms = Dsf + Mf
+    As = 2 * T0 - Ms
+    Af = As + Dsf
+    #############################################
+    flagT = 0  # Temperature extrapolation flag
+    E_A = E  # Young's modulus of austenite (MPa)
+    E_M = E  # Young's modulus of martensite (MPa)
+    nu_A = nu  # Poisson's ratio of austenite
+    nu_M = nu  # Poisson's ratio of martensite
+    alphaA = 1.0e-6  # CTE of austenite
+    alphaM = 1.0e-6  # CTE of martensite
+    Hmin = Hmax  # Minimal transformation strain
+    Hmax = Hmax  # Maximal transformation strain
+    k1 = 0.021  # Exponential evolution parameter
+    sigmacrit = sigmacrit  # Critical stress
+    C_A = 10.0  # Clausius-Clapeyron slope (M -> A)
+    C_M = 10.0  # Clausius-Clapeyron slope (A -> M)
+    Ms0 = Ms  # Martensite start temperature (K)
+    Mf0 = Mf  # Martensite finish temperature (K)
+    As0 = As  # Austenite start temperature (K)
+    Af0 = Af  # Austenite finish temperature (K)
+    n1 = 0.2  # Martensite start smooth exponent
+    n2 = 0.2  # Martensite finish smooth exponent
+    n3 = 0.2  # Austenite start smooth exponent
+    n4 = 0.2  # Austenite finish smooth exponent
+    sigmacaliber = 300.0  # Calibration stress (MPa)
+    # b_prager = 0.5  # Prager parameter
+    # n_prager = 2.0  # Prager exponent
+    c_lambda = 1.0e-6  # Penalty function start point
+    p0_lambda = 1.0e-3  # Penalty function limit value
+    n_lambda = 1.0  # Penalty function power law exponent
+    alpha_lambda = 1.0e8  # Penalty function power law parameter
+
+    YReo = YReo
+    HReo = HReo
+    ETRmax = ETRmax
+    c_lambdaReo = 1.0e-6
+    p0_lambdaReo = 1.0e-3
+    n_lambdaReo = 1.0e-3
+    alpha_lambdaReo = 1.0e8
+
+    full_props = np.array(
+        [
+            flagT,
+            E_A,
+            E_M,
+            nu_A,
+            nu_M,
+            alphaA,
+            alphaM,
+            Hmin,
+            Hmax,
+            k1,
+            sigmacrit,
+            C_A,
+            C_M,
+            Ms0,
+            Mf0,
+            As0,
+            Af0,
+            n1,
+            n2,
+            n3,
+            n4,
+            sigmacaliber,
+            b_prager,
+            n_prager,
+            c_lambda,
+            p0_lambda,
+            n_lambda,
+            alpha_lambda,
+            YReo,
+            HReo,
+            ETRmax,
+            c_lambdaReo,
+            p0_lambdaReo,
+            n_lambdaReo,
+            alpha_lambdaReo,
+        ]
+    )
+
+    return full_props
+
+
 def vect_props_smadi(props_var):
     E = props_var[0]
-    C = props_var[1]
+    nu = props_var[1]
     Hmax = props_var[2]
     sigmacrit = props_var[3]
-    dT = props_var[4]
-    simacaliber = props_var[5]
-    b_prager = props_var[6]
-    n_prager = props_var[7]
-    flagT = 0.0
-    E_A = E
-    E_M = E
-    nu_A = 0.349
-    nu_M = 0.349
-    alphaA = 1.0e-6
-    alphaM = 1.0e-6
-    Hmin = 0.0418
-    Hmax = Hmax
-    k1 = 0.021
-    sigmacrit = sigmacrit
-    C_A = C
-    C_M = C
-
-    Ms0 = 250 + dT
-    Mf0 = 230 + dT
-    As0 = 260 + dT
-    Af0 = 280 + dT
-    n1 = 0.2
-    n2 = 0.2
-    n3 = 0.2
-    n4 = 0.2
-    sigmacaliber = simacaliber
-    b_prager = b_prager
-    n_prager = n_prager
-    c_lambda = 1.0e-6
-    p0_lambda = 1.0e-3
-    n_lambda = 1.0
-    alpha_lambda = 1.0e8
+    Dsf = props_var[4]
+    T0 = props_var[5]
+    # E = 40538
+    # nu = 0.349
+    # h_max = 0.0418
+    # sigma_crit = 0
+    # Dsf = 12
+    # T0 = 260
+    #####Calcul des températures martensitiques
+    Mf0 = T0 - Dsf - 5
+    Mf = Mf0
+    Ms = Dsf + Mf
+    As = 2 * T0 - Ms
+    Af = As + Dsf
+    #############################################
+    flagT = 0  # Temperature extrapolation flag
+    E_A = E  # Young's modulus of austenite (MPa)
+    E_M = E  # Young's modulus of martensite (MPa)
+    nu_A = nu  # Poisson's ratio of austenite
+    nu_M = nu  # Poisson's ratio of martensite
+    alphaA = 1.0e-6  # CTE of austenite
+    alphaM = 1.0e-6  # CTE of martensite
+    Hmin = 0.0  # Minimal transformation strain
+    Hmax = Hmax  # Maximal transformation strain
+    k1 = 0.021  # Exponential evolution parameter
+    sigmacrit = sigmacrit  # Critical stress
+    C_A = 10.0  # Clausius-Clapeyron slope (M -> A)
+    C_M = 10.0  # Clausius-Clapeyron slope (A -> M)
+    Ms0 = Ms  # Martensite start temperature (K)
+    Mf0 = Mf  # Martensite finish temperature (K)
+    As0 = As  # Austenite start temperature (K)
+    Af0 = Af  # Austenite finish temperature (K)
+    n1 = 0.2  # Martensite start smooth exponent
+    n2 = 0.2  # Martensite finish smooth exponent
+    n3 = 0.2  # Austenite start smooth exponent
+    n4 = 0.2  # Austenite finish smooth exponent
+    sigmacaliber = 300.0  # Calibration stress (MPa)
+    b_prager = 0.5  # Prager parameter
+    n_prager = 2.0  # Prager exponent
+    c_lambda = 1.0e-6  # Penalty function start point
+    p0_lambda = 1.0e-3  # Penalty function limit value
+    n_lambda = 1.0  # Penalty function power law exponent
+    alpha_lambda = 1.0e8  # Penalty function power law parameter
     full_props = np.array(
         [
             flagT,
@@ -479,213 +556,6 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
         ax.grid()
         ax.legend()
     # plt.suptitle(f"{cell}")
-
-    plt.tight_layout()
-
-    # plt.title(f"Plot {typesim}")
-    plt.legend(loc="upper left", fontsize=8)
-    plt.grid(True)
-    # plt.xlabel("E11[%]")
-    # plt.ylabel("S11 [MPa]")
-
-
-def plot_xi_stress(full_props, cell, axs):
-    data_simu_dir = f"simuEF/datas_simu/{cell}"
-    typesim_to_loads = {
-        "tension",
-        "biaxial_tension",
-        "compression",
-        "biaxial_compression",
-        "tencomp",
-        "shear",
-    }
-
-    for i, typesim in enumerate(sorted(typesim_to_loads)):
-        losses = []
-        row = i // 3
-        col = i % 3
-
-        ax = axs[row, col]
-        results_dir = typesim
-        umat_sma(full_props, typesim, "SMAAC")
-
-        outputfile_global = f"Umat/results_SMAAC/results_{typesim}_global-0.txt"
-
-        e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23, xi = np.loadtxt(
-            outputfile_global,
-            usecols=(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 25),
-            unpack=True,
-        )
-        xi_num = xi
-        xi_exp = np.loadtxt(
-            f"{data_simu_dir}/SXY/data_{results_dir}/Xi_{results_dir}.txt"
-        )
-        if typesim == "shear":
-            stress_num = s12
-            strain_num = e12
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/MeanStrain_{results_dir}.txt"
-            )
-            # xi_exp = np.loadtxt(
-            #     f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-            # )
-            ax.set_ylabel(r"$\xi$ [-]")
-            ax.set_xlabel("E12 [-]")
-        else:
-            stress_num = s11
-            strain_num = e11
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/MeanStrain_{results_dir}.txt"
-            )
-            # xi_exp = np.loadtxt(
-            #     f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-            # )
-            ax.set_ylabel(r"$\xi$ [-]")
-            ax.set_xlabel("E11 [-]")
-        stress_min = max(np.min(stress_num), np.min(stress_exp))
-        stress_max = min(np.max(stress_num), np.max(stress_exp))
-        stress_common = np.linspace(stress_min, stress_max, 200)
-
-        strain_min = max(np.min(strain_num), np.min(strain_exp))
-        strain_max = min(np.max(strain_num), np.max(strain_exp))
-        strain_common = np.linspace(strain_min, strain_max, 200)
-
-        # --- interpolations ---
-        interp_num = prepare_interp(strain_num, xi_num)
-        interp_exp = prepare_interp(strain_exp, xi_exp)
-
-        xi_num_interp = interp_num(strain_common)
-        xi_exp_interp = interp_exp(strain_common)
-        print(xi_num_interp[-1])
-        if typesim == "compression" or typesim == "biaxial_compression":
-            xi_num_interp = xi_num_interp - np.abs(xi_num_interp[-1])
-        else:
-            xi_num_interp = xi_num_interp - np.abs(xi_num_interp[0])
-
-        # --- plots ---
-        ax.plot(strain_common, xi_num_interp, c="orange", label="SMAAC")
-        ax.plot(strain_common, xi_exp_interp, label=typesim)
-        # ratio = xi_exp_interp / (xi_num_interp + 1e-3)
-        # ax.plot(strain_common, ratio, label="ratio", color="green")
-        # ax_bis.plot(np.abs(strain_common), np.abs(ratio), label=f"{typesim}")
-
-        ax.grid()
-        ax.legend()
-    plt.suptitle(f"{cell}")
-
-    plt.tight_layout()
-
-    # plt.title(f"Plot {typesim}")
-    plt.legend(loc="upper left", fontsize=8)
-    plt.grid(True)
-
-
-def plot_stress_strain_transfo_loads(full_props, cell, axs):
-    data_simu_dir = f"datas_simu/{cell}"
-    typesim_to_loads = {
-        "tension",
-        "biaxial_tension",
-        "compression",
-        "biaxial_compression",
-        "tencomp",
-        "shear",
-    }
-
-    for i, typesim in enumerate(sorted(typesim_to_loads)):
-        losses = []
-        row = i // 3
-        col = i % 3
-
-        ax = axs[row, col]
-        results_dir = typesim
-        umat_sma(full_props, typesim, "SMADI")
-
-        outputfile_global = f"Umat/results_smadi/results_{typesim}_global-0.txt"
-
-        (
-            e11,
-            e22,
-            e33,
-            e12,
-            e13,
-            e23,
-            s11,
-            s22,
-            s33,
-            s12,
-            s13,
-            s23,
-            xi,
-            et11,
-            et22,
-            et33,
-            et12,
-            et13,
-            et23,
-        ) = np.loadtxt(
-            outputfile_global,
-            usecols=(
-                8,
-                9,
-                10,
-                11,
-                12,
-                13,
-                14,
-                15,
-                16,
-                17,
-                18,
-                19,
-                25,
-                26,
-                27,
-                28,
-                29,
-                30,
-                31,
-            ),
-            unpack=True,
-        )
-        E = np.vstack([et11, et22, et33, et12, et13, et23]).T
-        et = np.array([mises_strain(v) for v in E])
-
-        if typesim == "shear":
-            strain_num = et
-            stress_num = s12
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_mises_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/Transformation_strain_{typesim}.txt"
-            )
-        else:
-            strain_num = et
-            stress_num = s11
-            stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
-            )
-            strain_mises_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/Transformation_strain_{typesim}.txt"
-            )
-
-        ax.plot(
-            strain_mises_exp,
-            stress_exp,
-            label=typesim,
-        )
-        ax.plot(strain_num, stress_num, c="red", label="UMAT SMA")
-        ax.set_xlabel("E11 [%]")
-        ax.set_ylabel("S11 [MPa]")
-        ax.grid()
-        ax.legend()
-    plt.suptitle(f"{cell}")
 
     plt.tight_layout()
 
