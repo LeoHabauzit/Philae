@@ -4,12 +4,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import root_scalar
 import matplotlib.lines as mlines
-from continum_mech import *
-from criteria import *
+from critere_contour.continum_mech import *
+from critere_contour.criteria import *
 from matplotlib.colors import LinearSegmentedColormap
 
 # grille x, y de -10 à 10
-from tools_homogeneisation import *
+from tools_identification import *
 
 cell = "RhombicCuboctahedron40"
 props_cubic = run_linear_homogenization(f"{cell}")

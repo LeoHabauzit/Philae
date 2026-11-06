@@ -6,18 +6,16 @@
 # except Exception:
 #     pass
 
-from pathlib import Path
-import numpy as np
-from tools_homogeneisation import *
-
 import os
+from pathlib import Path
+
 import fedoo as fd
+import numpy as np
 
 # from fedoo.core.boundary_conditions import ListBC, BoundaryCondition
-
 # import Pat
-
 from simuEF.tools_fea import *
+from tools_identification import *
 
 np.float_ = np.float64
 # cell = "RhombicDodecahedron40"

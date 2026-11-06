@@ -1,7 +1,7 @@
 import numpy as np
 from simcoon import simmit as sim
 
-from continum_mech import *
+from critere_contour.continum_mech import *
 
 
 def mises_stress(v):

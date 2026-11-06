@@ -26,7 +26,7 @@ from lstm.tools_database import (
     generer_path_txt,
     read_multiple_data,
 )
-from tools_homogeneisation import *
+from tools_identification import *
 from Umat.loi_sma import umat_sma_random
 
 cell = "RhombicDodecahedron40"

@@ -20,7 +20,7 @@ import numpy as np
 # from fedoo.core.boundary_conditions import ListBC, BoundaryCondition
 # import Pat
 from simuEF.tools_fea import *
-from tools_homogeneisation import *
+from tools_identification import *
 
 cell = "RhombicCuboctahedron40"
 typesim = "tension"

@@ -3,8 +3,8 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.optimize import root_scalar
 
-from continum_mech import *
-from criteria import *
+from critere_contour.continum_mech import *
+from critere_contour.criteria import *
 
 
 def radius_for_von_mises(theta, sigma_y, plane):

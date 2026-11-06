@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-# import fedoo as fd
+import fedoo as fd
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

@@ -1,5 +1,5 @@
-from plot_criteria import *
-from tools_homogeneisation import *
+from critere_contour.plot_criteria import *
+from tools_identification import *
 import matplotlib.pyplot as plt
 
 cell = "RhombicCuboctahedron40"

@@ -11,7 +11,7 @@ try:
         _scipy_uu.u = True  # active umfpack, évite le crash dans base.py
 except Exception:
     pass
-from tools_homogeneisation import *
+from tools_identification import *
 
 cell = "RhombicCuboctahedron40"
 typesim_to_loads = {

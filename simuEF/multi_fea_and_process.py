@@ -19,8 +19,8 @@ import fedoo as fd
 from tools_fea import *
 
 np.float_ = np.float64
-cell = "RhombicDodecahedron40"
-# meshfile = f"cellules/{cell}.vtk"
+cell = "remeshed_gyroid_50_50"
+# meshfile = f"cellules/remeshed_{cell}.vtk"
 
 material_law = "SMADI"
 

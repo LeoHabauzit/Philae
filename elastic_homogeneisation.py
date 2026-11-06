@@ -19,8 +19,8 @@ import numpy as np
 # from fedoo.core.boundary_conditions import ListBC, BoundaryCondition
 # import Pat
 from simuEF.tools_fea import *
-from tools_homogeneisation import *
+from tools_identification import *
 
 run_linear_homogenization(
-    cell="PeriodicGyroid25", young_modulus=67538, poisson_ratio=0.42
+    cell="remeshed_gyroid_50_1", young_modulus=67538, poisson_ratio=0.42
 )
