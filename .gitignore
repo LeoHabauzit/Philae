@@ -5,4 +5,5 @@
 *.csv
 *.pth
 *.pdf
+*.vtk
 __pycache__/

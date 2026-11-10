@@ -100,20 +100,21 @@ def define_typesim_to_loads(strain_value):
 
     typesim_to_loads = {
         "tension": tensile_load,
-        "biaxial_tension": biaxial_tension_load,
-        "compression": compression_load,
-        "biaxial_compression": biaxial_compression_load,
-        "tencomp": tension_compression_load,
-        "shear": shear_load,
+        # "biaxial_tension": biaxial_tension_load,
+        # "compression": compression_load,
+        # "biaxial_compression": biaxial_compression_load,
+        # "tencomp": tension_compression_load,
+        # "shear": shear_load,
     }
     return typesim_to_loads
 
 
 def cell_fea(props, material_law, typesim, load_typesim, cell):
+
     meshfile = f"simuEF/cellules/{cell}.vtk"
 
     print("Running " + typesim + " FE computation")
-    results_dir = str(Path(__file__).parent)
+    results_dir = str(Path(__file__).parent) + "/fdz_files/" + typesim
     print(results_dir)
     output_file = typesim
     if not (os.path.isdir(results_dir)):
@@ -252,10 +253,12 @@ def process_element_repartition(typesim, cell="None"):
 
 
 def process_data_fea(typesim, cell):
+    if not os.path.exists(f"datas_simu/{cell}"):
+        os.makedirs(f"datas_simu/{cell}")
     base_dir = Path("datas_simu") / cell
 
     results_dir = typesim
-    dataset = fd.read_data(f"simuEF/fdz_files/{typesim}.fdz")
+    dataset = fd.read_data(f"simuEF/fdz_files/{typesim}/{typesim}.fdz")
     if typesim == "shear":
         list_component = {"XY"}
     elif typesim == "tencomp":
@@ -303,20 +306,20 @@ def process_data_fea(typesim, cell):
             )
             meanStrain_array[i + 1] = data_Mstrain[0]
 
-            statev = dataset.get_data(field="Statev", data_type="GaussPoint")[:2]
+            # statev = dataset.get_data(field="Statev", data_type="GaussPoint")[:2]
 
-            cell_volume = density / mesh_volume
+            # cell_volume = density / mesh_volume
 
-            xi_array[i + 1] = cell_volume * dataset.mesh.integrate_field(
-                statev[1], "GaussPoint"
-            )
+            # xi_array[i + 1] = cell_volume * dataset.mesh.integrate_field(
+            #     statev[1], "GaussPoint"
+            # )
 
-            if (i - 1) % 4 == 0:  # sélectionne 1 itération sur 4
-                ax = axes[k]
-                k += 1
-                fractions = statev[1]
-                bins = np.linspace(0, 1, 101)
-                ax.hist(fractions, bins=bins, edgecolor="black")
+            # if (i - 1) % 4 == 0:  # sélectionne 1 itération sur 4
+            #     ax = axes[k]
+            #     k += 1
+            #     fractions = statev[1]
+            #     bins = np.linspace(0, 1, 101)
+            #     ax.hist(fractions, bins=bins, edgecolor="black")
 
             # vol_avg_strain = np.array(
             #     [
@@ -330,17 +333,17 @@ def process_data_fea(typesim, cell):
             # transformation_strain_array[i + 1] = mises_strain_fea(vol_avg_strain)
 
         np.savetxt(data_dir / f"Stress_{results_dir}.txt", stress_array)
-        np.savetxt(data_dir / f"Xi_{results_dir}.txt", xi_array)
+        # np.savetxt(data_dir / f"Xi_{results_dir}.txt", xi_array)
         np.savetxt(data_dir / f"MeanStrain_{results_dir}.txt", meanStrain_array)
 
-        plt.xlabel("Fraction volumique")
-        plt.ylabel("Nombre d'éléments")
-        plt.title("Distribution des transformations")
+        # plt.xlabel("Fraction volumique")
+        # plt.ylabel("Nombre d'éléments")
+        # plt.title("Distribution des transformations")
 
-        if not os.path.exists(f"fig_repartition/{cell}"):
-            os.makedirs(f"fig_repartition/{cell}")
+        # if not os.path.exists(f"fig_repartition/{cell}"):
+        #     os.makedirs(f"fig_repartition/{cell}")
 
-        plt.savefig(f"fig_repartition/{cell}/{cell}_{typesim}.png")
+        # plt.savefig(f"fig_repartition/{cell}/{cell}_{typesim}.png")
         # np.savetxt(
         #     data_dir / f"Transformation_strain_{results_dir}.txt",
         #     transformation_strain_array,
@@ -458,108 +461,113 @@ def plot_data_6D(stress_array, strain_array, time):
     s13 = stress_array[4]
     s23 = stress_array[5]
 
-    fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
+    # fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
 
-    # ---------- Contraintes s ----------
-    axs[0, 0].plot(time, s11, color="tab:blue")
-    axs[0, 0].set_title("σ11")
-    axs[0, 0].set_ylabel("[MPa]")
-    axs[0, 0].grid(True)
+    # # ---------- Contraintes s ----------
+    # axs[0, 0].plot(time, s11, color="tab:blue")
+    # axs[0, 0].set_title("σ11")
+    # axs[0, 0].set_ylabel("[MPa]")
+    # axs[0, 0].grid(True)
 
-    axs[0, 1].plot(time, s22, color="tab:orange")
-    axs[0, 1].set_title("σ22")
-    axs[0, 1].grid(True)
+    # axs[0, 1].plot(time, s22, color="tab:orange")
+    # axs[0, 1].set_title("σ22")
+    # axs[0, 1].grid(True)
 
-    axs[0, 2].plot(time, s33, color="tab:green")
-    axs[0, 2].set_title("σ33")
-    axs[0, 2].grid(True)
+    # axs[0, 2].plot(time, s33, color="tab:green")
+    # axs[0, 2].set_title("σ33")
+    # axs[0, 2].grid(True)
 
-    axs[1, 0].plot(time, s12, color="tab:red")
-    axs[1, 0].set_title("σ12 ")
-    axs[1, 0].set_xlabel("Temps (s)")
-    axs[1, 0].set_ylabel("[MPa]")
-    axs[1, 0].grid(True)
+    # axs[1, 0].plot(time, s12, color="tab:red")
+    # axs[1, 0].set_title("σ12 ")
+    # axs[1, 0].set_xlabel("Temps (s)")
+    # axs[1, 0].set_ylabel("[MPa]")
+    # axs[1, 0].grid(True)
 
-    axs[1, 1].plot(time, s13, color="tab:purple")
-    axs[1, 1].set_title("σ13")
-    axs[1, 1].set_xlabel("Temps (s)")
-    axs[1, 1].grid(True)
+    # axs[1, 1].plot(time, s13, color="tab:purple")
+    # axs[1, 1].set_title("σ13")
+    # axs[1, 1].set_xlabel("Temps (s)")
+    # axs[1, 1].grid(True)
 
-    axs[1, 2].plot(time, s23, color="tab:brown")
-    axs[1, 2].set_title("σ23")
-    axs[1, 2].set_xlabel("Temps (s)")
-    axs[1, 2].grid(True)
+    # axs[1, 2].plot(time, s23, color="tab:brown")
+    # axs[1, 2].set_title("σ23")
+    # axs[1, 2].set_xlabel("Temps (s)")
+    # axs[1, 2].grid(True)
 
-    fig.suptitle("Contraintes σ", fontsize=16)
-    plt.tight_layout()
-    plt.show()
+    # fig.suptitle("Contraintes σ", fontsize=16)
+    # plt.tight_layout()
+    # plt.show()
 
-    # ---------- Déformations e ----------’
-    fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
+    # # ---------- Déformations e ----------’
+    # fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
 
-    axs[0, 0].plot(time, e11, color="tab:blue")
-    axs[0, 0].set_title("ε11")
-    axs[0, 0].set_ylabel("[–]")
-    axs[0, 0].grid(True)
+    # axs[0, 0].plot(time, e11, color="tab:blue")
+    # axs[0, 0].set_title("ε11")
+    # axs[0, 0].set_ylabel("[–]")
+    # axs[0, 0].grid(True)
 
-    axs[0, 1].plot(time, e22, color="tab:orange")
-    axs[0, 1].set_title("ε22")
-    axs[0, 1].grid(True)
+    # axs[0, 1].plot(time, e22, color="tab:orange")
+    # axs[0, 1].set_title("ε22")
+    # axs[0, 1].grid(True)
 
-    axs[0, 2].plot(time, e33, color="tab:green")
-    axs[0, 2].set_title("ε33")
-    axs[0, 2].grid(True)
+    # axs[0, 2].plot(time, e33, color="tab:green")
+    # axs[0, 2].set_title("ε33")
+    # axs[0, 2].grid(True)
 
-    axs[1, 0].plot(time, e12, color="tab:red")
-    axs[1, 0].set_title("ε12")
-    axs[1, 0].set_xlabel("Temps (s)")
-    axs[1, 0].set_ylabel("[–]")
-    axs[1, 0].grid(True)
+    # axs[1, 0].plot(time, e12, color="tab:red")
+    # axs[1, 0].set_title("ε12")
+    # axs[1, 0].set_xlabel("Temps (s)")
+    # axs[1, 0].set_ylabel("[–]")
+    # axs[1, 0].grid(True)
 
-    axs[1, 1].plot(time, e13, color="tab:purple")
-    axs[1, 1].set_title("ε13")
-    axs[1, 1].set_xlabel("Temps (s)")
-    axs[1, 1].grid(True)
+    # axs[1, 1].plot(time, e13, color="tab:purple")
+    # axs[1, 1].set_title("ε13")
+    # axs[1, 1].set_xlabel("Temps (s)")
+    # axs[1, 1].grid(True)
 
-    axs[1, 2].plot(time, e23, color="tab:brown")
-    axs[1, 2].set_title("ε23")
-    axs[1, 2].set_xlabel("Temps (s)")
-    axs[1, 2].grid(True)
+    # axs[1, 2].plot(time, e23, color="tab:brown")
+    # axs[1, 2].set_title("ε23")
+    # axs[1, 2].set_xlabel("Temps (s)")
+    # axs[1, 2].grid(True)
 
-    fig.suptitle("Déformations ε", fontsize=16)
+    # fig.suptitle("Déformations ε", fontsize=16)
 
     # ---------- Déformations e-s ----------’
-    fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
+    fig, axs = plt.subplots(2, 3, figsize=(15, 8))
 
     axs[0, 0].plot(e11, s11, color="tab:blue")
-    axs[0, 0].set_title("ε11-σ11")
-    axs[0, 0].set_ylabel("contrainte[MPa]")
+    axs[0, 0].set_title("E11-S11")
+    axs[0, 0].set_xlabel("E11[-]")
+    axs[0, 0].set_ylabel("S11 [MPa]")
     axs[0, 0].grid(True)
 
     axs[0, 1].plot(e22, s22, color="tab:orange")
-    axs[0, 1].set_title("ε22-σ22")
-    axs[0, 1].set_ylabel("contrainte[MPa]")
+    axs[0, 1].set_title("E22-S22")
+    axs[0, 1].set_xlabel("E22[-]")
+    axs[0, 1].set_ylabel("S22 [MPa]")
     axs[0, 1].grid(True)
 
     axs[0, 2].plot(e33, s33, color="tab:green")
-    axs[0, 2].set_title("ε33-σ33")
-    axs[0, 2].set_ylabel("contrainte[MPa]")
+    axs[0, 2].set_title("E33-S33")
+    axs[0, 2].set_xlabel("E33[-]")
+    axs[0, 2].set_ylabel("S33 [MPa]")
     axs[0, 2].grid(True)
 
-    axs[1, 0].plot(e12, s12, color="tab:red")
-    axs[1, 0].set_title("ε12-σ12")
-    axs[1, 0].set_xlabel("deformation[-]")
-    axs[1, 0].set_ylabel("contrainte[MPa]")
+    axs[1, 0].plot(e12 / np.sqrt(3), s12 * np.sqrt(3), color="tab:red")
+    axs[1, 0].set_xlabel(r"E12 /$\sqrt{3}$ [-]")
+    axs[1, 0].set_title("E12-S12")
+    axs[1, 0].set_ylabel(r"S12 *$\sqrt{3}$ [MPa]")
     axs[1, 0].grid(True)
 
-    axs[1, 1].plot(e13, s13, color="tab:purple")
-    axs[1, 1].set_title("ε13-σ13")
-    axs[1, 1].set_xlabel("deformation[-]")
+    axs[1, 1].plot(e13 / np.sqrt(3), s13 * np.sqrt(3), color="tab:purple")
+    axs[1, 1].set_title("E13-S13")
+    axs[1, 1].set_xlabel(r"E13 /$\sqrt{3}$ [-]")
+    axs[1, 1].set_ylabel(r"S13 *$\sqrt{3}$ [MPa]")
     axs[1, 1].grid(True)
 
-    axs[1, 2].plot(e23, s23, color="tab:brown")
-    axs[1, 2].set_title("ε23-σ23")
-    axs[1, 2].set_xlabel("deformation[-]")
+    axs[1, 2].plot(e23 / np.sqrt(3), s23 * np.sqrt(3), color="tab:brown")
+    axs[1, 2].set_title("E23-S23")
+    axs[1, 2].set_xlabel(r"E23 /$\sqrt{3}$ [-]")
+    axs[1, 2].set_ylabel(r"S23 *$\sqrt{3}$ [MPa]")
     axs[1, 2].grid(True)
 
     fig.suptitle(

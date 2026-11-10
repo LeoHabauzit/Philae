@@ -1,4 +1,5 @@
 import os
+import time
 
 os.environ["OMP_NUM_THREADS"] = "1"  # avant tout import de simcoon/fedoo
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -19,18 +20,20 @@ import fedoo as fd
 from tools_fea import *
 
 np.float_ = np.float64
-cell = "remeshed_gyroid_50_50"
-# meshfile = f"cellules/remeshed_{cell}.vtk"
+cell = "remeshed_gyroid_25_50"
+meshfile = f"cellules/{cell}.vtk"
 
 material_law = "SMADI"
 
-props = read_props("simuEF/params_sma_init.txt")
+props = read_props("simuEF/params_sma_grabe.txt")
 
 typesim_to_loads = define_typesim_to_loads(0.05)
 
 for typesim in typesim_to_loads.keys():
     load = typesim_to_loads.get(typesim)
+    t1 = time.time()
     cell_fea(props, material_law, typesim, load, cell)
+    print("time simu =", time.time() - t1)
     process_data_fea(typesim, cell)
     erase_fea_file(typesim)
 
