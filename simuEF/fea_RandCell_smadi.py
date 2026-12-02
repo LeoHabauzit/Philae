@@ -11,21 +11,21 @@ try:
         _scipy_uu.u = True  # active umfpack, évite le crash dans base.py
 except Exception:
     pass
+import sys
+import time
+from pathlib import Path
+
 import fedoo as fd
 import numpy as np
-
-import sys
-from pathlib import Path
-import time
 from tools_fea import *
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
+from simuEF.tools_fea import plot_data_6D, read_props
 from tools_identification import (
-    run_linear_homogenization,
     load_variable_props,
+    run_linear_homogenization,
     vect_props_smaac,
 )
-from simuEF.tools_fea import read_props, plot_data_6D
 
 
 def save_stress_target(
@@ -60,9 +60,9 @@ def save_stress_target(
 # t1 = time.time()
 fd.ModelingSpace("3D")
 
-cell = "RhombicDodecahedron40"
+cell = "remeshed_gyroid_25_4"
 meshfile = f"simuEF/cellules/{cell}.vtk"
-n_simulations = 50
+n_simulations = 1
 os.remove("simuEF/csv_files/train_fea.csv") if os.path.exists(
     "simuEF/csv_files/train_fea.csv"
 ) else None
@@ -76,7 +76,7 @@ for j in range(n_simulations):
     # props_cubic = run_linear_homogenization(f"{cell}")
     # props_var = load_variable_props(f"results_params/params_strain_{cell}.txt")
     # finalprops = vect_props_smaac(props_var, props_cubic)
-    props_init = read_props("simuEF/params_sma_init.txt")
+    props_init = read_props("simuEF/params_sma_grabe.txt")
 
     mesh = fd.Mesh.read(meshfile)
 
@@ -85,10 +85,17 @@ for j in range(n_simulations):
     magnitude = np.random.uniform(20, stress_lim, size=(1, 6))
 
     stress_target = sign * magnitude
+    stress_target[0, 0] = 70
+    stress_target[0, 1] = 0
+    stress_target[0, 2] = 0
+    stress_target[0, 3] = 0
+    stress_target[0, 4] = 0
+    stress_target[0, 5] = 40
+
     stress_zeros = np.zeros((1, 6))
     save_stress_target(stress_target, sim_ids[j])
 
-    material = fd.constitutivelaw.Simcoon("SMAUT", props_init)
+    material = fd.constitutivelaw.Simcoon("SMADI", props_init)
 
     # material = fd.constitutivelaw.ElasticIsotrop(E, nu, name="Material")
     wf = fd.weakform.StressEquilibrium(material, nlgeom=False)
@@ -106,17 +113,16 @@ for j in range(n_simulations):
     pb.bc.add("Dirichlet", ref_node, "Disp", 0)
 
     volume = mesh.bounding_box.volume  # = 1.0 mm³ for the unit cube
+    print(stress_target[0, 0] * volume)
     pb.bc.add("Neumann", "E_xx", stress_target[0, 0] * volume)
     pb.bc.add("Neumann", "E_yy", stress_target[0, 1] * volume)
     pb.bc.add("Neumann", "E_zz", stress_target[0, 2] * volume)
-    pb.bc.add(
-        "Neumann", "E_xy", stress_target[0, 3] * volume
-    )  # conjugate of γ_xy is σ_xy
+    pb.bc.add("Neumann", "E_xy", stress_target[0, 3] * volume)
     pb.bc.add("Neumann", "E_xz", stress_target[0, 4] * volume)
     pb.bc.add("Neumann", "E_yz", stress_target[0, 5] * volume)
 
     results = pb.add_output(
-        "simuEF/fdz_files/fea_RandCell",
+        "simuEF/fdz_files/fea_RandCell_smadi",
         assembly,
         ["Stress", "Strain", "Disp", "MeanStrain", "Fext(MeanStrain)"],
     )
@@ -157,7 +163,7 @@ for j in range(n_simulations):
         ["Stress", "Strain", "Disp", "MeanStrain", "Fext(MeanStrain)"],
     )
 
-    dataset = fd.read_data("simuEF/fdz_files/fea_RandCell.fdz")
+    dataset = fd.read_data("simuEF/fdz_files/fea_RandCell_smadi.fdh5")
     n_iter = dataset.n_iter
     time = np.linspace(0, 1, n_iter + 1)
     stress_array = np.zeros((6, n_iter + 1))
@@ -182,7 +188,7 @@ for j in range(n_simulations):
         mean_strain_array,
         time,
         sim_ids[j],
-        "simuEF/csv_files/fea_RandCell.csv",
+        "simuEF/csv_files/fea_RandCell_smadi.csv",
     )
 
-# plot_data_6D(mean_stress_array, mean_strain_array, time)
+plot_data_6D(mean_stress_array, mean_strain_array, time)

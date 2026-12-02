@@ -1,39 +1,115 @@
-import matplotlib.pyplot as plt
-import numpy as np
+from tools_identification import *
 
-u = [3, 4, 5, 7, 10, 50, 100]
-for i in u:
-    cell = f"remeshed_gyroid_25_{i}"
-    mean_stress = np.loadtxt(f"datas_simu/{cell}/SXX/data_tension/Stress_tension.txt")
-    mean_strain = np.loadtxt(
-        f"datas_simu/{cell}/SXX/data_tension/MeanStrain_tension.txt"
+
+def vect_props_smaac(props_var, props_cubic):
+    Hmax = props_var[0]
+    sigmacrit = props_var[1]
+    b_prager = props_var[2]
+    n_prager = props_var[3]
+    Mf0_test = props_var[4]
+    Dsf = props_var[5]
+    F = props_var[6]
+    L = props_var[7]
+    K = props_var[8]
+
+    T0 = Mf0_test + Dsf + 5
+    Ms = Dsf + Mf0_test
+    As = 2 * T0 - Ms
+    Af = As + Dsf
+
+    Ms0_test, As0_test, Af0_test = Ms, As, Af
+    # print(Mf0_test + Dsf + 5)
+    # print("Mf=", Mf0_test, "Ms=", Ms0_test, "As=", As0_test, "Af=", Af0_test)
+
+    E = props_cubic[0]
+    nu = props_cubic[1]
+    G = props_cubic[2]
+
+    alpha = 1.0e-4
+    E_A = E
+    E_M = E
+    nu_A = nu
+    nu_M = nu
+    G_A = G
+    G_M = G
+    alphaA = alpha
+    alphaM = alpha
+    flagT = 0.0
+    Hmin = 0.00
+    k1 = 0.008
+    C_A = 5.36
+    C_M = 5.36
+    sigmacaliber = 300.0
+    n1 = 0.05
+    n2 = 0.05
+    n3 = 0.05
+    n4 = 0.05
+    c_lambda = 1.0e-6
+    p0_lambda = 1.0e-3
+    n_lambda = 1.0
+    alpha_lambda = 1.0e8
+    F_dfa = F
+    G_dfa = F_dfa
+    H_dfa = F_dfa
+    L_dfa = L
+    M_dfa = L_dfa
+    N_dfa = L_dfa
+    K_dfa = K
+    full_props = np.array(
+        [
+            flagT,
+            E_A,
+            E_M,
+            nu_A,
+            nu_M,
+            G_A,
+            G_M,
+            alphaA,
+            alphaM,
+            Hmin,
+            Hmax,
+            k1,
+            sigmacrit,
+            C_A,
+            C_M,
+            Ms0_test,
+            Mf0_test,
+            As0_test,
+            Af0_test,
+            n1,
+            n2,
+            n3,
+            n4,
+            sigmacaliber,
+            b_prager,
+            n_prager,
+            c_lambda,
+            p0_lambda,
+            n_lambda,
+            alpha_lambda,
+            F_dfa,
+            G_dfa,
+            H_dfa,
+            L_dfa,
+            M_dfa,
+            N_dfa,
+            K_dfa,
+        ]
     )
-    plt.plot(mean_strain, mean_stress, label=f"{i}")
-cell = "remeshed_gyroid_25_035"
-mean_stress = np.loadtxt(f"datas_simu/{cell}/SXX/data_tension/Stress_tension.txt")
-mean_strain = np.loadtxt(f"datas_simu/{cell}/SXX/data_tension/MeanStrain_tension.txt")
-plt.plot(mean_strain, mean_stress, label="3,5")
-cell = "remeshed_gyroid_25_045"
-mean_stress = np.loadtxt(f"datas_simu/{cell}/SXX/data_tension/Stress_tension.txt")
-mean_strain = np.loadtxt(f"datas_simu/{cell}/SXX/data_tension/MeanStrain_tension.txt")
-plt.plot(mean_strain, mean_stress, label="4,5")
 
-plt.legend()
-plt.title("E11-S11")
-plt.xlabel("E11[-]")
-plt.ylabel("S11 [MPa]")
-plt.grid(True)
-plt.figure(figsize=(8, 5))
-simu_time = [2429.37, 2034.14, 523.68, 313.20, 215.14, 125.37, 97.91, 111.01, 92.91]
-N_elts = [146730, 99351, 65278, 48715, 39019, 30265, 24845, 28458, 23654]
+    return full_props
 
-plt.plot(N_elts, simu_time, color="red", linestyle="--", marker="x")
 
-plt.xlabel("Nombre d'éléments", fontsize=12)
-plt.ylabel("Temps de calcul (s)", fontsize=12)
-plt.title("Évolution du temps de calcul en fonction du nombre d'éléments")
+props_var_smaac = load_variable_props("results_params/params_smaac_Cuboctahedron40.txt")
 
-# plt.grid(True, linestyle="--", alpha=0.5)
-plt.tight_layout()
-
+props_cubic = [1.14423862e04, 2.70170363e-01, 4.19913212e03]
+props = vect_props_smaac(props_var_smaac, props_cubic)
+fig, axes_strain = plt.subplots(2, 4, figsize=(10, 8))
+# plot_stress_strain_loads(
+#     props, UMAT="SMAAC", cell="remeshed_gyroid_25_5", axs=axes_strain, color="orange"
+# )
+plot_stress_strain_loads(
+    props, UMAT="SMAAC", cell="remeshed_gyroid_25_5", axs=axes_strain, color="orange"
+)
 plt.show()
+print(props)

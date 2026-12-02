@@ -22,5 +22,7 @@ from simuEF.tools_fea import *
 from tools_identification import *
 
 run_linear_homogenization(
-    cell="remeshed_gyroid_50_1", young_modulus=67538, poisson_ratio=0.42
+    cell="remeshed_gyroid_25_4",
+    young_modulus=4.14450723e04,
+    poisson_ratio=3.41537118e-01,
 )

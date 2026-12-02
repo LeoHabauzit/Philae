@@ -78,3 +78,5 @@ center = mesh.nearest_node(mesh.bounding_box.center)
 pb.bc.add("Dirichlet", center, "Disp", 0)
 
 pb.nlsolve(dt=0.2, tmax=1, update_dt=True, print_info=1, interval_output=0.01)
+
+

@@ -1,3 +1,4 @@
+import json
 import os
 import random
 import sys
@@ -10,6 +11,60 @@ import pandas as pd
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from Umat.loi_sma import umat_sma_random
+
+
+def generer_path_json(
+    filename,
+    n_steps=2,
+    Dn_inc=0.001,
+    temperature_initiale=300.0,
+    stress_lim=1000,
+    stress_target=None,
+):
+    # Génération des contraintes
+    if stress_target is None:
+        stress = np.random.uniform(-stress_lim, stress_lim, (1, 6))
+    else:
+        stress = np.asarray(stress_target).reshape(1, 6)
+
+    # Premier step : chargement
+    step_1 = {
+        "thermomechanical": False,
+        "mode": "linear",
+        "time": 50.0,
+        "ninc": n_steps,
+        "Dn_init": 1.0,
+        "Dn_mini": 1.0,
+        "control": ["stress", "stress", "stress", "stress", "stress", "stress"],
+        "value": stress[0].tolist(),
+        "T_final": float(temperature_initiale),
+    }
+
+    # Deuxième step : retour à zéro
+    step_2 = {
+        "thermomechanical": False,
+        "mode": "linear",
+        "time": 50.0,
+        "ninc": n_steps,
+        "Dn_init": 1.0,
+        "Dn_mini": 1.0,
+        "control": ["stress", "stress", "stress", "stress", "stress", "stress"],
+        "value": [0.0] * 6,
+        "T_final": float(temperature_initiale),
+    }
+
+    # Structure complète du JSON
+    data = {
+        "initial_temperature": float(temperature_initiale),
+        "corate": "logarithmic_R",
+        "blocks": [
+            {"control_type": "small_strain", "ncycle": 1, "steps": [step_1, step_2]}
+        ],
+    }
+
+    # Écriture du fichier JSON
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
 
 
 def generer_path_txt(

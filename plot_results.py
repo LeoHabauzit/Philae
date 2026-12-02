@@ -11,9 +11,10 @@ try:
         _scipy_uu.u = True  # active umfpack, évite le crash dans base.py
 except Exception:
     pass
+from simuEF.tools_fea import *
 from tools_identification import *
 
-cell = "RhombicCuboctahedron40"
+cell = "Diamond40"
 typesim_to_loads = {
     "tension",
     "biaxial_tension",
@@ -28,8 +29,8 @@ props_cubic = run_linear_homogenization(f"{cell}")
 props_var_smaac = load_variable_props(f"results_params/params_smaac_{cell}.txt")
 finalprops_smaac = vect_props_smaac(props_var_smaac, props_cubic)
 
-props_var_smadi = load_variable_props(f"results_params/params_smadi_{cell}.txt")
-finalprops_smadi = vect_props_smadi(props_var_smadi)
+# props_var_smadi = load_variable_props(f"results_params/params_smadi_{cell}.txt")
+# finalprops_smadi = vect_props_smadi(props_var_smadi)
 # xi_values = np.arange(0.05, 0.15, 0.02)
 xi_values = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 # fig, axes_iso = plt.subplots(1, 2, figsize=(12, 5))

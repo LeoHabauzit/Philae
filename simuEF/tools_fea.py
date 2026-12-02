@@ -26,6 +26,65 @@ def mises_strain_fea(v):
     return np.sqrt(2.0 / 3.0 * np.sum(vdev * vdev2))
 
 
+def read_props_reo(filename):
+    values = {}
+
+    with open(filename, "r") as f:
+        for line in f:
+            line = line.strip()
+
+            # ignorer lignes vides ou commentaires
+            if not line or line.startswith("#"):
+                continue
+
+            name, expr = [x.strip() for x in line.split("=", 1)]
+
+            # évaluer l'expression en utilisant les variables déjà définies
+            values[name] = eval(expr, {}, values)
+
+    props = np.array(
+        [
+            values["flagT"],
+            values["E_A"],
+            values["E_M"],
+            values["nu_A"],
+            values["nu_M"],
+            values["alphaA"],
+            values["alphaM"],
+            values["Hmin"],
+            values["Hmax"],
+            values["k1"],
+            values["sigmacrit"],
+            values["C_A"],
+            values["C_M"],
+            values["Ms0"],
+            values["Mf0"],
+            values["As0"],
+            values["Af0"],
+            values["n1"],
+            values["n2"],
+            values["n3"],
+            values["n4"],
+            values["sigmacaliber"],
+            values["b_prager"],
+            values["n_prager"],
+            values["c_lambda"],
+            values["p0_lambda"],
+            values["n_lambda"],
+            values["alpha_lambda"],
+            values["YReo"],
+            values["HReo"],
+            values["ETRmax"],
+            values["c_lambdaReo"],
+            values["p0_lambdaReo"],
+            values["n_lambdaReo"],
+            values["alpha_lambdaReo"],
+        ]
+    )
+
+    return props
+
+
 def read_props(filename):
     values = {}
 
@@ -99,11 +158,11 @@ def define_typesim_to_loads(strain_value):
     shear_load = [0, 0, strain_value]  # 5% shear strain in plane (x,y) (/!\ 2*gamma!!!)
 
     typesim_to_loads = {
-        "tension": tensile_load,
+        # "tension": tensile_load,
         # "biaxial_tension": biaxial_tension_load,
         # "compression": compression_load,
         # "biaxial_compression": biaxial_compression_load,
-        # "tencomp": tension_compression_load,
+        "tencomp": tension_compression_load,
         # "shear": shear_load,
     }
     return typesim_to_loads
@@ -120,7 +179,7 @@ def cell_fea(props, material_law, typesim, load_typesim, cell):
     if not (os.path.isdir(results_dir)):
         os.mkdir(results_dir)
 
-    output_file_ext: str = "fdz"
+    output_file_ext: str = "fdh5"
     temp = 300.0
 
     fd.ModelingSpace("3D")
@@ -258,7 +317,7 @@ def process_data_fea(typesim, cell):
     base_dir = Path("datas_simu") / cell
 
     results_dir = typesim
-    dataset = fd.read_data(f"simuEF/fdz_files/{typesim}/{typesim}.fdz")
+    dataset = fd.read_data(f"simuEF/fdz_files/{typesim}/{typesim}.fdh5")
     if typesim == "shear":
         list_component = {"XY"}
     elif typesim == "tencomp":
@@ -368,7 +427,7 @@ def plot_results_fea(cellule, typesim_to_loads):
 
         ax = axs[row, col]
         results_dir = typesim
-
+        print(typesim)
         if typesim == "shear":
             stress_array = np.loadtxt(
                 f"datas_simu/{cellule}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
@@ -376,7 +435,9 @@ def plot_results_fea(cellule, typesim_to_loads):
             strain_array = np.loadtxt(
                 f"datas_simu/{cellule}/SXY/data_{results_dir}/MeanStrain_{results_dir}.txt"
             )
-
+            ax.set_xlabel("E12[%]")
+            ax.set_ylabel("S12 [MPa]")
+            ax.set_title(f"Plot {typesim}")
         else:
             stress_array = np.loadtxt(
                 f"datas_simu/{cellule}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
@@ -384,6 +445,9 @@ def plot_results_fea(cellule, typesim_to_loads):
             strain_array = np.loadtxt(
                 f"datas_simu/{cellule}/SXX/data_{results_dir}/MeanStrain_{results_dir}.txt"
             )
+            ax.set_xlabel("E11[%]")
+            ax.set_ylabel("S11 [MPa]")
+            ax.set_title(f"Plot {typesim}")
         # xi_array = np.loadtxt(
         #     f"datas_simu/{cellule}/SXX/data_{results_dir}/Xi_{results_dir}.txt"
         # )
@@ -391,21 +455,19 @@ def plot_results_fea(cellule, typesim_to_loads):
         ax.plot(
             strain_array,
             stress_array,
-            label=f"{typesim}/{cellule}",
+            # label=f"{typesim}/{cellule}",
         )
-        ax.set_title(f"Plot {typesim}")
-        ax.legend(loc="upper left", fontsize=8)
+
+        # ax.legend(loc="upper left", fontsize=8)
         ax.grid(True)
-        ax.set_xlabel("E11[%]")
-        ax.set_ylabel("S11 [MPa]")
 
     plt.tight_layout()
 
-    plt.title(f"Plot {cellule}")
-    plt.legend(loc="upper left", fontsize=8)
-    plt.grid(True)
-    plt.xlabel("E11[%]")
-    plt.ylabel("S11 [MPa]")
+    # plt.title(f"Plot {cellule}")
+    # plt.legend(loc="upper left", fontsize=8)
+    # plt.grid(True)
+    # plt.xlabel("E11[%]")
+    # plt.ylabel("S11 [MPa]")
 
 
 def run_linear_homogenization(
@@ -461,13 +523,20 @@ def plot_data_6D(stress_array, strain_array, time):
     s13 = stress_array[4]
     s23 = stress_array[5]
 
-    # fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)
+    fig, axs = plt.subplots(2, 3, figsize=(15, 8))
 
-    # # ---------- Contraintes s ----------
-    # axs[0, 0].plot(time, s11, color="tab:blue")
+    # ---------- Contraintes s ----------
+    axs[0, 0].plot(s11, s12 * np.sqrt(3), color="tab:green")
     # axs[0, 0].set_title("σ11")
-    # axs[0, 0].set_ylabel("[MPa]")
-    # axs[0, 0].grid(True)
+    axs[0, 0].set_xlabel(r"$\sigma_{11}$ [MPa]")
+    axs[0, 0].set_ylabel(r"$\sigma_{12} * \sqrt{3}$ [MPa]")
+    axs[0, 0].grid(True)
+
+    axs[0, 1].plot(e11, e12 / np.sqrt(3), color="tab:green")
+    # axs[0, 0].set_title("σ11")
+    axs[0, 1].set_xlabel(r"$\varepsilon_{11}$ [-]")
+    axs[0, 1].set_ylabel(r"$\varepsilon_{12} / \sqrt{3}$ [-]")
+    axs[0, 1].grid(True)
 
     # axs[0, 1].plot(time, s22, color="tab:orange")
     # axs[0, 1].set_title("σ22")
@@ -493,9 +562,9 @@ def plot_data_6D(stress_array, strain_array, time):
     # axs[1, 2].set_xlabel("Temps (s)")
     # axs[1, 2].grid(True)
 
-    # fig.suptitle("Contraintes σ", fontsize=16)
-    # plt.tight_layout()
-    # plt.show()
+    fig.suptitle("grabe σ", fontsize=16)
+    plt.tight_layout()
+    plt.show()
 
     # # ---------- Déformations e ----------’
     # fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True)

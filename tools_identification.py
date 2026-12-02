@@ -9,8 +9,8 @@ from scipy.interpolate import PchipInterpolator, interp1d
 from scipy.optimize import Bounds, differential_evolution, root_scalar
 
 from critere_contour.plot_criteria import *
-from simuEF.tools_fea import run_linear_homogenization
 
+# from simuEF.tools_fea import run_linear_homogenization
 # parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # sys.path.append(parent_dir)
 from Umat.loi_sma import umat_sma
@@ -53,7 +53,7 @@ def load_variable_props(filepath):
     return np.array(values)
 
 
-def get_martensite_temp(Dsf, T0):
+def get_martensite_temp(Mf, Dsf, T0):
     """@brief Calcule les températures de transformation martensitique à partir de Mf, Dsf et T0.
     # T0=Af+Ms / 2
     # Dtsf=Ms-Mf=Af-As
@@ -62,17 +62,17 @@ def get_martensite_temp(Dsf, T0):
     Af = 2 * T0 - Ms
     As = Af - Dsf
     """
-    # T0=As+Ms / 2
-    # Ms = Dsf + Mf
-    # As = 2 * T0 - Ms
-    # Af = As + Dsf
-    Mf0 = T0 - Dsf - 5
-
-    Mf = Mf0
+    # T0 = As + Ms / 2
     Ms = Dsf + Mf
     As = 2 * T0 - Ms
     Af = As + Dsf
-    return Ms, Mf, As, Af
+    # Mf0 = T0 - Dsf - 5
+
+    # Mf = Mf0
+    # Ms = Dsf + Mf
+    # As = 2 * T0 - Ms
+    # Af = As + Dsf
+    return Ms, As, Af
 
 
 def calc_cost(props_var, list_typesim, umat, cell):
@@ -501,7 +501,7 @@ def plot_isosurface_strut_material(full_props, xi_values, cell, axes, i=0):
 
 
 def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
-    data_simu_dir = f"simuEF/datas_simu/{cell}"
+    data_simu_dir = f"datas_simu_tet10/{cell}"
     typesim_to_loads = {
         "tension",
         "biaxial_tension",
@@ -517,7 +517,7 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
         col = i % 3
 
         ax = axs[row, col]
-        results_dir = typesim
+
         res = umat_sma(full_props, typesim, UMAT)
         e11, e22, e33, e12, e13, e23 = res["Strain"]
         s11, s22, s33, s12, s13, s23 = res["Stress"]
@@ -526,41 +526,68 @@ def plot_stress_strain_loads(full_props, UMAT, cell, axs, color="orange"):
             strain_num = e12
             stress_num = s12
             stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/Stress_{results_dir}.txt"
+                f"{data_simu_dir}/SXY/data_{typesim}/Stress_{typesim}.txt"
             )
             strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXY/data_{results_dir}/MeanStrain_{results_dir}.txt"
+                f"{data_simu_dir}/SXY/data_{typesim}/MeanStrain_{typesim}.txt"
             )
             ax.set_xlabel(r"$\varepsilon_{12} [-]$")
             ax.set_ylabel(r"$\sigma_{12} [MPa]$")
+
         else:
             strain_num = e11
             stress_num = s11
             stress_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/Stress_{results_dir}.txt"
+                f"{data_simu_dir}/SXX/data_{typesim}/Stress_{typesim}.txt"
             )
             strain_exp = np.loadtxt(
-                f"{data_simu_dir}/SXX/data_{results_dir}/MeanStrain_{results_dir}.txt"
+                f"{data_simu_dir}/SXX/data_{typesim}/MeanStrain_{typesim}.txt"
             )
             ax.set_xlabel(r"$\varepsilon_{11} [-]$")
             ax.set_ylabel(r"$\sigma_{11} [MPa]$")
 
-        # ax.plot(
-        #     strain_exp,
-        #     stress_exp,
-        #     label=typesim,
-        #     c="blue",
-        # )
-        ax.plot(strain_num, stress_num, c=color, label=typesim, linestyle="--")
+        ax.plot(
+            strain_exp,
+            stress_exp,
+            label="Gyroid FEA",
+            c="blue",
+        )
+        ax.plot(strain_num, stress_num, c=color, label="0D model", linestyle="--")
 
         ax.grid()
         ax.legend()
+        ax.set_title(typesim)
+
+        if typesim == "tencomp":
+            ax = axs[0, 3]
+            strain_num = e22
+            stress_num = s22
+            stress_exp = np.loadtxt(
+                f"{data_simu_dir}/SYY/data_{typesim}/Stress_{typesim}.txt"
+            )
+            strain_exp = np.loadtxt(
+                f"{data_simu_dir}/SYY/data_{typesim}/MeanStrain_{typesim}.txt"
+            )
+            ax.set_xlabel(r"$\varepsilon_{22} [-]$")
+            ax.set_ylabel(r"$\sigma_{22} [MPa]$")
+            ax.plot(
+                strain_exp,
+                stress_exp,
+                label="Gyroid FEA",
+                c="blue",
+            )
+            ax.plot(strain_num, stress_num, c=color, label="0D model", linestyle="--")
+
+            ax.grid()
+            ax.legend()
+            ax.set_title(typesim)
+
     # plt.suptitle(f"{cell}")
 
     plt.tight_layout()
 
     # plt.title(f"Plot {typesim}")
-    plt.legend(loc="upper left", fontsize=8)
+    plt.legend(loc="upper left", fontsize=6)
     plt.grid(True)
     # plt.xlabel("E11[%]")
     # plt.ylabel("S11 [MPa]")

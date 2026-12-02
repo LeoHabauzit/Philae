@@ -20,12 +20,12 @@ import fedoo as fd
 from tools_fea import *
 
 np.float_ = np.float64
-cell = "remeshed_gyroid_25_50"
+cell = "remeshed_gyroid_25_4"
 meshfile = f"cellules/{cell}.vtk"
 
 material_law = "SMADI"
 
-props = read_props("simuEF/params_sma_grabe.txt")
+props = read_props("simuEF/params_sma_grabe_smadi.txt")
 
 typesim_to_loads = define_typesim_to_loads(0.05)
 
@@ -35,7 +35,7 @@ for typesim in typesim_to_loads.keys():
     cell_fea(props, material_law, typesim, load, cell)
     print("time simu =", time.time() - t1)
     process_data_fea(typesim, cell)
-    erase_fea_file(typesim)
+#     erase_fea_file(typesim)
 
 plot_results_fea(cell, typesim_to_loads)
 plt.show()
