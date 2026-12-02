@@ -18,25 +18,25 @@ def generer_path_json(
     n_steps=2,
     Dn_inc=0.001,
     temperature_initiale=300.0,
-    stress_lim=1000,
-    stress_target=None,
+    strain_lim=0.05,
+    strain_target=None,
 ):
     # Génération des contraintes
-    if stress_target is None:
-        stress = np.random.uniform(-stress_lim, stress_lim, (1, 6))
+    if strain_target is None:
+        strain = np.random.uniform(-strain_lim, strain_lim, (1, 6))
     else:
-        stress = np.asarray(stress_target).reshape(1, 6)
+        strain = np.asarray(strain_target).reshape(1, 6)
 
     # Premier step : chargement
     step_1 = {
         "thermomechanical": False,
         "mode": "linear",
         "time": 50.0,
-        "ninc": n_steps,
+        "ninc": 50,
         "Dn_init": 1.0,
         "Dn_mini": 1.0,
-        "control": ["stress", "stress", "stress", "stress", "stress", "stress"],
-        "value": stress[0].tolist(),
+        "control": ["strain", "strain", "strain", "strain", "strain", "strain"],
+        "value": strain[0].tolist(),
         "T_final": float(temperature_initiale),
     }
 
@@ -45,10 +45,10 @@ def generer_path_json(
         "thermomechanical": False,
         "mode": "linear",
         "time": 50.0,
-        "ninc": n_steps,
+        "ninc": 50,
         "Dn_init": 1.0,
         "Dn_mini": 1.0,
-        "control": ["stress", "stress", "stress", "stress", "stress", "stress"],
+        "control": ["strain", "strain", "strain", "strain", "strain", "strain"],
         "value": [0.0] * 6,
         "T_final": float(temperature_initiale),
     }
@@ -67,84 +67,6 @@ def generer_path_json(
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def generer_path_txt(
-    filename,
-    n_steps=2,
-    Dn_inc=0.001,
-    temperature_initiale=300,
-    stress_lim=1000,
-    stress_target=None,
-):
-    if stress_target is None:
-        stress = np.random.uniform(-stress_lim, stress_lim, (1, 6))
-    else:
-        stress = stress_target
-
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write("#Initial_temperature\n")
-        f.write(f"{temperature_initiale}\n")
-
-        f.write("#Number_of_blocks\n")
-        f.write("1\n\n")
-
-        f.write("#Block\n")
-        f.write("1\n")
-
-        f.write("#Loading_type\n")
-        f.write("1\n")
-
-        f.write("#Control_type(NLGEOM)\n")
-        f.write("1\n")
-
-        f.write("#Repeat\n")
-        f.write("1\n")
-
-        f.write("#Steps\n")
-        f.write(f"{n_steps}\n\n")
-
-        f.write("#Mode\n")
-        f.write("1\n")
-
-        f.write("#Dn_init 1.\n")
-        f.write("#Dn_mini 1.\n")
-        f.write(f"#Dn_inc {Dn_inc}\n")
-
-        f.write("#time\n")
-        f.write("50\n")
-
-        f.write("#Consigne\n")
-
-        # Valeurs des contraintes
-        f.write(f"S {stress[0, 0]}\n")
-        f.write(f"S {stress[0, 3]} S {stress[0, 1]}\n")
-        f.write(f"S {stress[0, 4]} S {stress[0, 5]} S {stress[0, 2]}\n")
-
-        f.write("#Consigne_T\n")
-        f.write(f"T {temperature_initiale}\n\n")
-
-        f.write("#Mode\n")
-        f.write("1\n")
-
-        f.write("#Dn_init 1.\n")
-        f.write("#Dn_mini 1.\n")
-        f.write(f"#Dn_inc {Dn_inc}\n")
-
-        f.write("#time\n")
-        f.write("50\n")
-
-        f.write("#Consigne\n")
-
-        # Valeurs des contraintes
-        f.write("S 0\n")
-        f.write("S 0 S 0\n")
-        f.write("S 0 S 0 S 0\n")
-
-        f.write("#Consigne_T\n")
-        f.write(f"T {temperature_initiale}\n\n")
-
-    # print(f"Fichier '{filename}' généré avec succès.")
-
-
 def add_zeros_to_arrays(variables):
     return [np.insert(v, 0, 0) for v in variables]
 
@@ -154,28 +76,26 @@ def generate_data_csv(
     n_simulations,
     umat_name="SMAAC",
     csv_file="lstm/dataset/train_dataset.csv",
-    stress_lim=150,
+    strain_lim=0.05,
 ):
     os.remove(csv_file) if os.path.exists(csv_file) else None
 
     sim_ids = np.random.choice(np.arange(1, 10001), size=n_simulations, replace=False)
     for k in range(n_simulations):
         print(k)
-        generer_path_txt(
-            filename="Umat/data/path_random.txt",
+        generer_path_json(
+            filename="Umat/data/path_random.json",
             temperature_initiale=300,
             Dn_inc=0.02,
-            stress_lim=stress_lim,
+            strain_lim=strain_lim,
         )
-        umat_sma_random(props, umat_name)
-        os.remove("Umat/data/path_random.txt")
+        res = umat_sma_random(props, umat_name)
+        os.remove("Umat/data/path_random.json")
         outputfile_global = f"Umat/results_{umat_name}/results_random_global-0.txt"
 
-        time, e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23 = np.loadtxt(
-            outputfile_global,
-            usecols=(4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19),
-            unpack=True,
-        )
+        e11, e22, e33, e12, e13, e23 = res["Strain"]
+        s11, s22, s33, s12, s13, s23 = res["Stress"]
+        time = res["Time"]
         sim_id = np.full(len(time), sim_ids[k])
         (time, e11, e22, e33, e12, e13, e23, s11, s22, s33, s12, s13, s23, sim_id) = (
             add_zeros_to_arrays(

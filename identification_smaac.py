@@ -70,10 +70,10 @@ def vect_props(props_var, props_cubic):
     sigmacrit = sigmacrit  # Critical stress
     C_A = 10.0  # Clausius-Clapeyron slope (M -> A)
     C_M = 10.0  # Clausius-Clapeyron slope (A -> M)
-    Ms0 = Ms  # Martensite start temperature (K)
-    Mf0 = Mf  # Martensite finish temperature (K)
-    As0 = As  # Austenite start temperature (K)
-    Af0 = Af  # Austenite finish temperature (K)
+    # Ms0 = Ms  # Martensite start temperature (K)
+    # Mf0 = Mf  # Martensite finish temperature (K)
+    # As0 = As  # Austenite start temperature (K)
+    # Af0 = Af  # Austenite finish temperature (K)
     n1 = 0.2  # Martensite start smooth exponent
     n2 = 0.2  # Martensite finish smooth exponent
     n3 = 0.2  # Austenite start smooth exponent

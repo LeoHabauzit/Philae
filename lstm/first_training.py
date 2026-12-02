@@ -209,9 +209,11 @@ def main() -> None:
         device = "cpu"
 
     print(f"Using device = {device}")
-    train_dataset_path = Path("lstm") / Path("dataset") / Path("train_dataset.csv")
+    train_dataset_path = (
+        Path("lstm") / Path("dataset") / Path("Gyroid25_train_dataset.csv")
+    )
     validation_dataset_path = (
-        Path("lstm") / Path("dataset") / Path("validation_dataset.csv")
+        Path("lstm") / Path("dataset") / Path("Gyroid25_validation_dataset.csv")
     )
     # Load data
     x_train, y_train, sim_ids_train = example_utils.load_data(
@@ -267,7 +269,7 @@ def main() -> None:
         device=device,
     )
     # example_utils.plot_loss_curves(train_loss_curve, test_loss_curve)
-    weights_path = "model_NO_FineTuning.pth"
+    weights_path = "Gyroid25_NO_FineTuning.pth"
     torch.save(
         {
             "model_state_dict": model.state_dict(),
