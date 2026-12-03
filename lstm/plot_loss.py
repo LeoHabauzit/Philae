@@ -7,7 +7,7 @@ Recharge et affiche les courbes de loss depuis le fichier model.pth
 import example_utils
 import torch
 
-MODEL_PTH = "lstm/models_cuboctahedron40/model_finetuned_OF.pth"
+MODEL_PTH = "lstm/models_gyroid25/gyroid25_NO_FineTuning.pth"
 
 
 def main() -> None:

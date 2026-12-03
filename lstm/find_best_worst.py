@@ -16,8 +16,10 @@ from first_training import RNNModel
 # PARAMÈTRES À MODIFIER SI BESOIN
 # ─────────────────────────────────────────────
 shuffle_id = 4023
-TRAIN_CSV = Path("lstm") / "dataset" / "train_dataset.csv"
-TEST_CSV = Path("lstm") / "dataset" / "test_fea_dataset_23_augmented.csv"
+# AVANT GYROID TRAIN_CSV = Path("lstm") / "dataset" / "train_dataset.csv"
+# AVANT GYROID  TEST_CSV = Path("lstm") / "dataset" / "test_fea_dataset_23_augmented.csv"
+TRAIN_CSV = Path("lstm") / "dataset" / "Gyroid25_train_dataset.csv"
+TEST_CSV = Path("lstm") / "dataset" / "Gyroid25_test_dataset.csv"
 # TEST_CSV = (
 #     Path("lstm")
 #     / "dataset"
@@ -26,7 +28,7 @@ TEST_CSV = Path("lstm") / "dataset" / "test_fea_dataset_23_augmented.csv"
 # )
 
 # MODEL_PTH = f"lstm/models_cuboctahedron40/model_finetuned_test_{shuffle_id}.pth"
-MODEL_PTH = "lstm/models_cuboctahedron40/model_finetuned_augmented_HS32.pth"
+MODEL_PTH = "lstm/models_gyroid25/gyroid25_NO_FineTuning.pth"
 # Architecture : doit être IDENTIQUE à celle utilisée à l'entraînement
 INPUT_SIZE = 6
 HIDDEN_SIZE = 32

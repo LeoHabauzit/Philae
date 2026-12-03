@@ -1,7 +1,8 @@
-import pandas as pd
 from pathlib import Path
 
-filename = "lstm/dataset/all_fea_cuboctahedron.csv"
+import pandas as pd
+
+filename = "lstm/dataset/simuEF_smadi_gyroid25/train_fea_Randcell_SMADI.csv"
 
 
 def swap_cols(df, case="x-y"):
