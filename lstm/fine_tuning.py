@@ -9,11 +9,11 @@ from tools_database import write_shuffled_repartition_dataset
 # ─────────────────────────────────────────────
 # PARAMÈTRES À MODIFIER SI BESOIN
 # ─────────────────────────────────────────────
-TRAIN_1_CSV = Path("lstm") / "dataset" / "train_dataset.csv"
+TRAIN_1_CSV = Path("lstm") / "dataset" / "0D_10k_G25_train_dataset.csv"
 shuffle_id = random.randrange(1, 10000)
 print(shuffle_id)
 write_shuffled_repartition_dataset(
-    "lstm/dataset/all_fea_cuboctahedron_augmented.csv", shuffle_id=shuffle_id
+    "lstm/dataset/FE_199_G25_Randcell_SMADI_augmented.csv", shuffle_id=shuffle_id
 )
 
 TRAIN_FT_CSV = (
@@ -31,7 +31,7 @@ VALIDATION_CSV = (
 )
 
 
-MODEL_PTH = "lstm/models_cuboctahedron40/model_5000_HS32.pth"
+MODEL_PTH = "lstm/models_gyroid25/gyroid25_NO_FineTuning.pth"
 
 # Architecture : doit être IDENTIQUE à celle utilisée à l'entraînement
 # INPUT_SIZE = 6
@@ -94,7 +94,7 @@ train_loss_curve, test_loss_curve = train(
     device=device,
 )
 
-weights_path = f"lstm/models_cuboctahedron40/model_finetuned_test_{shuffle_id}.pth"
+weights_path = f"lstm/models_gyroid25/model_finetuned_{shuffle_id}_199.pth"
 torch.save(
     {
         "model_state_dict": model.state_dict(),

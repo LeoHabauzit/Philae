@@ -26,8 +26,10 @@ def predict_all(model, x_norm, device):
     return torch.stack(all_preds)  # (N, T, 6)
 
 
-TRAIN_CSV = Path("lstm") / "dataset" / "train_dataset.csv"
-TEST_CSV = Path("lstm") / "dataset" / "test_fea_dataset_23_augmented.csv"
+TRAIN_CSV = Path("lstm") / "dataset" / "0D_10k_G25_train_dataset.csv"
+# TEST_CSV = Path("lstm") / "dataset" / "datasets_7365/test_shuffled_7365.csv"
+TEST_CSV = Path("lstm") / "dataset" / "datasets_6206/test_shuffled_6206.csv"
+
 
 # Architecture : doit être IDENTIQUE à celle utilisée à l'entraînement
 INPUT_SIZE = 6
@@ -38,24 +40,24 @@ NUM_LAYERS = 2
 fig, ax = plt.subplots(figsize=(8, 6))
 
 # Boxplots
-basedir = "lstm/models_cuboctahedron40/"
+basedir = "lstm/models_gyroid25/"
 
 files = {
-    basedir + "model_NO_SMAAC.pth": {
+    basedir + "model_finetuned_7365_199.pth": {
         "hidden_size": 32,
         "color": "red",
         "linestyle": "--",
-        "label": " No pre-learning ",
+        "label": " 200_simuEF ",
         "face color": (0, 1, 1, 0.5),
         # "face color": "none",
         "edgecolor": "red",
         # "ax": ax2,
     },
-    basedir + "model_5000_HS32.pth": {
+    basedir + "model_finetuned_6206.pth": {
         "hidden_size": 32,
         "color": "green",
         "linestyle": "--",
-        "label": "No fine tuning",
+        "label": "100_simuEF",
         "face color": (1, 0, 1, 0.5),
         "edgecolor": "pink",
         # "ax": ax0,
@@ -87,15 +89,15 @@ files = {
     #     "edgecolor": "red",
     #     # "ax": ax1,
     # },
-    basedir + "model_finetuned_augmented_HS32.pth": {
-        "hidden_size": 32,
-        "color": "blue",
-        "linestyle": "-",
-        "label": " Pre-learning & Fine tuning",
-        "face color": (0, 1, 0, 0.5),
-        "edgecolor": "blue",
-        # "ax": ax3,
-    },
+    # basedir + "model_finetuned_augmented_HS32.pth": {
+    #     "hidden_size": 32,
+    #     "color": "blue",
+    #     "linestyle": "-",
+    #     "label": " Pre-learning & Fine tuning",
+    #     "face color": (0, 1, 0, 0.5),
+    #     "edgecolor": "blue",
+    #     # "ax": ax3,
+    # },
     # basedir + "model_finetuned_augmented.pth": {
     #     "hidden_size": 64,
     #     "color": "red",

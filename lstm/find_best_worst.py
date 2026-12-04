@@ -15,20 +15,20 @@ from first_training import RNNModel
 # ─────────────────────────────────────────────
 # PARAMÈTRES À MODIFIER SI BESOIN
 # ─────────────────────────────────────────────
-shuffle_id = 4023
+shuffle_id = 7365
 # AVANT GYROID TRAIN_CSV = Path("lstm") / "dataset" / "train_dataset.csv"
 # AVANT GYROID  TEST_CSV = Path("lstm") / "dataset" / "test_fea_dataset_23_augmented.csv"
-TRAIN_CSV = Path("lstm") / "dataset" / "Gyroid25_train_dataset.csv"
-TEST_CSV = Path("lstm") / "dataset" / "Gyroid25_test_dataset.csv"
-# TEST_CSV = (
-#     Path("lstm")
-#     / "dataset"
-#     / f"datasets_{shuffle_id}"
-#     / f"test_shuffled_{shuffle_id}.csv"
-# )
+TRAIN_CSV = Path("lstm") / "dataset" / "0D_10k_G25_train_dataset.csv"
+# TEST_CSV = Path("lstm") / "dataset" / "Gyroid25_test_dataset.csv"
+TEST_CSV = (
+    Path("lstm")
+    / "dataset"
+    / f"datasets_{shuffle_id}"
+    / f"test_shuffled_{shuffle_id}.csv"
+)
 
 # MODEL_PTH = f"lstm/models_cuboctahedron40/model_finetuned_test_{shuffle_id}.pth"
-MODEL_PTH = "lstm/models_gyroid25/gyroid25_NO_FineTuning.pth"
+MODEL_PTH = "lstm/models_gyroid25/model_finetuned_7365_199.pth"
 # Architecture : doit être IDENTIQUE à celle utilisée à l'entraînement
 INPUT_SIZE = 6
 HIDDEN_SIZE = 32

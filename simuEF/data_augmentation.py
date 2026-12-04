@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 
-filename = "lstm/dataset/simuEF_smadi_gyroid25/train_fea_Randcell_SMADI.csv"
+filename = "lstm/dataset/FE_199_G25_Randcell_SMADI.csv"
 
 
 def swap_cols(df, case="x-y"):
